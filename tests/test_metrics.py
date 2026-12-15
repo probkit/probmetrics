@@ -8,6 +8,7 @@ import numpy as np
 import scipy
 import torch.autograd.graph
 import torchmetrics
+from sklearn.metrics import brier_score_loss
 from sklearn.model_selection import train_test_split
 
 from probmetrics.calibrators import Calibrator, VennAbersCalibrator, MulticlassOneVsRestCalibrator, \
@@ -18,6 +19,26 @@ from probmetrics.metrics import BrierLoss, Metrics, MetricsWithCalibration, Metr
 from probmetrics.splitters import CVSplitter, AllSplitter
 
 from test_calibrators import calib_dataset
+
+
+@pytest.mark.parametrize('n_samples', [1, 4])
+def test_binary_brier_reductions(n_samples: int):
+    labels = torch.tensor([0, 1, 0, 1])[:n_samples]
+    probabilities = torch.tensor([0.1, 0.4, 0.7, 0.8])[:n_samples]
+    weights = torch.tensor([1., 0., 2., 1.])[:n_samples]
+    y_true = CategoricalDirac(labels, n_classes=2)
+    y_pred = CategoricalProbs(probabilities)
+    metric = BrierLoss(binary_as_multiclass=False)
+
+    individual = metric.compute(y_true, y_pred, reduction='none')
+    torch.testing.assert_close(individual, (probabilities - labels).square())
+
+    expected = brier_score_loss(labels.numpy(), probabilities.numpy(), pos_label=1)
+    assert metric.compute(y_true, y_pred).item() == pytest.approx(expected)
+    assert BrierLoss().compute(y_true, y_pred).item() == pytest.approx(2 * expected)
+
+    weighted = brier_score_loss(labels.numpy(), probabilities.numpy(), sample_weight=weights.numpy(), pos_label=1)
+    assert metric.compute(y_true, y_pred, weights=weights).item() == pytest.approx(weighted)
 
 
 # possible tests:
