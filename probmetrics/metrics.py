@@ -488,7 +488,7 @@ class BrierLoss(ClassificationMetric):
     def _compute_indiv(self, y_true: CategoricalDistribution, y_pred: CategoricalDistribution, **kwargs) -> Optional[
         torch.Tensor]:
         if y_pred.get_n_classes() <= 2 and not self.binary_as_multiclass:
-            return (y_pred.get_probs()[:, 1] - y_true.get_probs()[:, 1]).square().sum(dim=-1)
+            return (y_pred.get_probs()[:, 1] - y_true.get_probs()[:, 1]).square()
         return (y_pred.get_probs() - y_true.get_probs()).square().sum(dim=-1)
 
 
